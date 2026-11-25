@@ -54,3 +54,25 @@ export async function ensurePeriodWork(student: { school_id: string; class_id: s
   for (const qid of ids) await sql`INSERT INTO assessment_questions (assessment_id, question_id, marks) VALUES (${a.id}, ${qid}, 1) ON CONFLICT DO NOTHING`;
   return a.id as string;
 }
+
+/** Classwork or assignment for one week of a FODAN content pack lesson: five medium questions written for exactly that lesson. */
+export async function ensurePackWork(student: { school_id: string; class_id: string }, subject: string, level: number, term: number, week: number, work: Work): Promise<string | null> {
+  const hit = await findPackTopic(subject, level, term, week, "");
+  if (!hit) return null;
+  const key = `pack|${hit.pack.code}|${hit.classCode}|${hit.term}|${hit.topic.week}`, kind = KIND[work];
+  const [have] = await sql`SELECT id FROM assessments WHERE school_id = ${student.school_id} AND topic = ${key} AND kind = ${kind} AND class_id = ${student.class_id}`;
+  if (have) return have.id as string;
+  let [sub] = await sql`SELECT id FROM subjects WHERE school_id = ${student.school_id} AND lower(name) = lower(${hit.pack.name})`;
+  if (!sub) [sub] = await sql`INSERT INTO subjects (school_id, name) VALUES (${student.school_id}, ${hit.pack.name}) ON CONFLICT (school_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`;
+  const [a] = await sql`INSERT INTO assessments (school_id, kind, title, subject_id, class_id, topic, duration_min, attempt_limit, randomize, status, release_mode, released)
+    VALUES (${student.school_id}, ${kind}, ${`${hit.pack.name} · ${hit.topic.title} · ${WORK_LABEL[work]}`}, ${sub.id}, ${student.class_id}, ${key}, 10, 3, true, 'published', 'immediate', true) RETURNING id`;
+  const order = [...hit.topic.questions.filter((q) => q[0] === "M"), ...hit.topic.questions.filter((q) => q[0] === "E"), ...hit.topic.questions.filter((q) => q[0] === "H")];
+  const start = work === "classwork" ? 0 : 5;
+  for (let i = 0; i < Math.min(5, order.length); i++) {
+    const q = order[(start + i) % order.length], r = arrange(q);
+    const [row] = await sql`INSERT INTO questions (school_id, subject_id, class_id, topic, text, options, correct, explanation, difficulty, marks, source, status)
+      VALUES (${student.school_id}, ${sub.id}, ${student.class_id}, ${hit.topic.title}, ${r.text}, ${sql.json(r.options as never)}, ${r.correct}, ${r.explanation}, ${q[0] === "E" ? "easy" : q[0] === "H" ? "hard" : "medium"}, 1, ${`pack:${hit.pack.code}`}, 'APPROVED') RETURNING id`;
+    await sql`INSERT INTO assessment_questions (assessment_id, question_id, marks) VALUES (${a.id}, ${row.id}, 1) ON CONFLICT DO NOTHING`;
+  }
+  return a.id as string;
+}

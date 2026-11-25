@@ -3,6 +3,8 @@ import { can, requireMe } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { str } from "@/lib/data";
 import { TERM_NAMES, levelName, visibleLevels, weekNo, ensurePrimaryScheme } from "@/lib/curriculum";
+import { classCodeOf } from "@/lib/packs";
+import catalog from "@/content/packs/catalog.json";
 import { classLabel } from "@/lib/settings";
 import { childIds, studentOf } from "@/lib/scope";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
@@ -52,6 +54,9 @@ export default async function Study({ searchParams }: { searchParams: Promise<Re
       {switcher}
       {levels.length === 0 ? <Empty title="No class found">Your account is not linked to a class yet. Contact the school office.</Empty> : (
         <>
+          {(() => { const code = classCodeOf(level); const list = (catalog as { name: string; classes: string[] }[]).filter((c) => code && c.classes.includes(code)).sort((a, b) => a.name.localeCompare(b.name)); return list.length ? (
+            <Card className="mb-5"><h2 className="text-xl">Weekly lessons for {levelName(level)}</h2><p className="mt-1 text-sm text-muted">Every week of every subject, with full notes, worked examples, classwork and an assignment. Pick a subject for {TERM_NAMES[term - 1]}.</p>
+              <ul className="mt-3 flex flex-wrap gap-2">{list.map((c) => <li key={c.name}><Link className="badge text-sm" href={`/portal/study/pack?s=${encodeURIComponent(c.name)}&l=${level}&t=${term}&w=1`}>{c.name}</Link></li>)}</ul></Card>) : null; })()}
           <Card className="mb-5">
             <div className="flex flex-wrap items-center gap-2">
               {me.role === "parent" || me.role !== "student" ? (

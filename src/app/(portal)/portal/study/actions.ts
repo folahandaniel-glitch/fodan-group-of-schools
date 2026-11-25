@@ -5,7 +5,7 @@ import { can, requireMe, requirePerm } from "@/lib/auth";
 import { audit, clean, platformOf, safeUrl } from "@/lib/security";
 import { importScheme } from "@/lib/curriculum";
 import { redirect } from "next/navigation";
-import { ensurePeriodWork, type Work } from "@/lib/period-work";
+import { ensurePackWork, ensurePeriodWork, type Work } from "@/lib/period-work";
 import { startAttempt } from "@/lib/cbt";
 import { studentOf } from "@/lib/scope";
 import { getPlatform } from "@/lib/platform-server";
@@ -129,5 +129,20 @@ export async function startPeriodWork(fd: FormData): Promise<void> {
   if (!id) redirect(back);
   const r = await startAttempt(id, { id: st.id, class_id: st.class_id, school_id: st.school_id, user_id: me.id });
   if (!r.ok) redirect(`${back}?error=${encodeURIComponent(r.error)}`);
+  redirect(`/portal/take/${r.attemptId}`);
+}
+
+/** Starts the 10-minute classwork or assignment for a weekly lesson of a FODAN content pack. */
+export async function startPackWork(fd: FormData): Promise<void> {
+  const me = await requireMe();
+  const subject = clean(fd.get("s"), 80), level = Number(fd.get("l")), term = Number(fd.get("t")) || 1, week = Number(fd.get("w")) || 1, work = clean(fd.get("work"), 12) as Work;
+  const back = `/portal/study/pack?s=${encodeURIComponent(subject)}&l=${level}&t=${term}&w=${week}`;
+  if (me.role !== "student" || !["classwork", "assignment"].includes(work)) redirect(back);
+  const st = await studentOf(me.id);
+  if (!st?.class_id) redirect(back);
+  const id = await ensurePackWork({ school_id: st.school_id, class_id: st.class_id }, subject, level, term, week, work);
+  if (!id) redirect(back);
+  const r = await startAttempt(id, { id: st.id, class_id: st.class_id, school_id: st.school_id, user_id: me.id });
+  if (!r.ok) redirect(`${back}&error=${encodeURIComponent(r.error)}`);
   redirect(`/portal/take/${r.attemptId}`);
 }
