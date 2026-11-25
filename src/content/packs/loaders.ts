@@ -62,4 +62,8 @@ export const LOADERS: Record<string, () => Promise<SubjectPack>> = {
   "verbal-reasoning:verbalReasoning": () => import("./verbal-reasoning").then((m) => m.verbalReasoning as SubjectPack),
   "visual-arts:visualArts": () => import("./visual-arts").then((m) => m.visualArts as SubjectPack),
   "yoruba:yoruba": () => import("./yoruba").then((m) => m.yoruba as SubjectPack),
+  "trade/trade-pre-vocational:tradePreVocational": () => import("./trade/trade-pre-vocational").then((m) => m.tradePreVocational as SubjectPack),
+  "trade/trade-fashion:tradeFashion": () => import("./trade/trade-fashion").then((m) => m.tradeFashion as SubjectPack),
+  "trade/trade-gsm:tradeGsm": () => import("./trade/trade-gsm").then((m) => m.tradeGsm as SubjectPack),
+  "trade/trade-solar:tradeSolar": () => import("./trade/trade-solar").then((m) => m.tradeSolar as SubjectPack),
 };
