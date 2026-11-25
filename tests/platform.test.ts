@@ -287,3 +287,24 @@ describe("library templates", () => {
     }
   });
 });
+
+import { arrange, findPackTopic, packQuestions, pick, seniorQuestions } from "@/lib/packs";
+describe("FODAN content packs", () => {
+  it("finds the full lesson for a scheme topic", async () => {
+    const h = await findPackTopic("Biology", 10, 1, 1, "Recognising living things");
+    expect(h?.topic.lesson.notes.length).toBeGreaterThan(500);
+    expect(h?.topic.questions.length).toBeGreaterThan(4);
+    expect((await findPackTopic("Intermediate Science", 7, 1, 2, "Matter"))?.pack.name).toMatch(/Science/);
+  }, 60000);
+  it("arranges a question with the answer among four options", async () => {
+    const h = await findPackTopic("Mathematics", 8, 1, 1, "Whole numbers");
+    const r = arrange(h!.topic.questions[0]);
+    expect(r.options).toHaveLength(4); expect(r.options.find((o) => o.key === r.correct)).toBeTruthy();
+  }, 60000);
+  it("draws a CA paper and senior pools from the packs", async () => {
+    const pool = await packQuestions("Chemistry", 10, 1, 7);
+    expect(pool.length).toBeGreaterThan(20);
+    const q = pick(pool, 20, "seed"); expect(q).toHaveLength(20); expect(new Set(q.map((x) => x[1])).size).toBe(20);
+    expect((await seniorQuestions("Physics")).length).toBeGreaterThan(100);
+  }, 120000);
+});

@@ -1,6 +1,7 @@
 import { sql } from "./db";
 import { periodQuestions } from "./logic/qgen";
 import { hashSeed } from "./logic/qgen";
+import { arrange, pick, seniorQuestions, packQuestions } from "./packs";
 
 /** Exam-preparation courses. Every subject gets a CA test, a terminal examination and a full practice paper. */
 export type PrepCourse = { cat: string; label: string; subjects: { name: string; as: string }[] };
@@ -23,6 +24,7 @@ export const VARIANTS: { key: string; label: string; count: number; kind: string
   { key: "exam", label: "Terminal Examination", count: 40, kind: "Examination simulation" },
   { key: "practice", label: "Full Practice Paper", count: 40, kind: "Full mock" },
 ];
+const level0 = (cat: string) => (cat === "common_entrance" ? 6 : 9);
 const MATHS_TOPICS = ["algebra equations", "percentages", "ratio", "statistics mean median", "quadratic factors", "indices", "area volume", "probability", "fractions", "pythagoras"];
 const ENG_TOPICS = ["tenses verb concord", "parts of speech", "comprehension", "vocabulary", "punctuation sentences", "essay writing"];
 
@@ -50,6 +52,21 @@ export async function fillPrepQuestions(assessmentId: string): Promise<number> {
   const [, cat, name, variant] = String(a.topic).split("|");
   const course = PREP.find((c) => c.cat === cat), subj = course?.subjects.find((x) => x.name === name), v = VARIANTS.find((x) => x.key === variant);
   if (!course || !subj || !v) return 0;
+  // Questions written in the FODAN content packs: senior secondary (with UTME-style items for JAMB) or the class level of the course.
+  const pool = ["common_entrance", "bece"].includes(cat) ? await packQuestions(subj.as, level0(cat), null, 99) : await seniorQuestions(subj.as);
+  const usable = cat === "jamb" ? pool : pool.filter((p) => true);
+  if (usable.length >= Math.min(v.count, 20)) {
+    const chosen = pick(usable, v.count, `${a.topic}`, v.key === "ca" ? { E: 0.4, M: 0.5, H: 0.1 } : { E: 0.2, M: 0.5, H: 0.3 });
+    const [sub0] = await sql`SELECT id FROM subjects WHERE school_id = ${a.school_id} AND lower(name) = lower(${name})`;
+    const sid = sub0?.id ?? (await sql`INSERT INTO subjects (school_id, name) VALUES (${a.school_id}, ${name}) ON CONFLICT (school_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`)[0].id;
+    for (const q of chosen) {
+      const r = arrange(q);
+      const [row] = await sql`INSERT INTO questions (school_id, subject_id, topic, text, options, correct, explanation, difficulty, marks, source, status, exam_category)
+        VALUES (${a.school_id}, ${sid}, ${name}, ${r.text}, ${sql.json(r.options as never)}, ${r.correct}, ${r.explanation}, ${q[0] === "E" ? "easy" : q[0] === "H" ? "hard" : "medium"}, 1, ${`pack:${cat}`}, 'APPROVED', ${cat}) RETURNING id`;
+      await sql`INSERT INTO assessment_questions (assessment_id, question_id, marks) VALUES (${assessmentId}, ${row.id}, 1) ON CONFLICT DO NOTHING`;
+    }
+    return chosen.length;
+  }
   const maths = /math/i.test(subj.as), topics = maths ? MATHS_TOPICS : ENG_TOPICS;
   const [sub] = await sql`SELECT id FROM subjects WHERE school_id = ${a.school_id} AND lower(name) = lower(${name})`;
   const subjectId = sub?.id ?? (await sql`INSERT INTO subjects (school_id, name) VALUES (${a.school_id}, ${name}) ON CONFLICT (school_id, name) DO UPDATE SET name = EXCLUDED.name RETURNING id`)[0].id;

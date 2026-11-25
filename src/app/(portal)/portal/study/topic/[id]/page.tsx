@@ -2,13 +2,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { can, requireMe } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { TERM_NAMES, ensurePrimaryScheme, levelName, visibleLevels } from "@/lib/curriculum";
+import { TERM_NAMES, ensurePrimaryScheme, levelName, visibleLevels, weekNo } from "@/lib/curriculum";
 import { Badge, Card, Field, PageHeader, TextArea } from "@/components/ui";
 import { ActionForm } from "@/components/action-form";
 import { addResource, reviewLesson, reviewResource, saveLesson, startPeriodWork, toggleStudied } from "../../actions";
 import { DiagramView } from "@/components/diagram";
 import { buildPeriods } from "@/lib/logic/periods";
 import { bestUnit } from "@/lib/textbook-match";
+import { findPackTopic } from "@/lib/packs";
+import { PackLesson } from "@/components/pack-lesson";
+import { loadPack, packsFor } from "@/lib/packs";
 import { UnitView } from "@/components/unit-view";
 import { TEXTBOOKS } from "@/content/cbt";
 import { studentOf } from "@/lib/scope";
@@ -37,6 +40,7 @@ export default async function Topic({ params, searchParams }: { params: Promise<
   const periodsOn = featureOn(await getPlatform(), "periodWork");
   const day = ([1, 2, 3].includes(Number(sp.day)) ? Number(sp.day) : 1) as 1 | 2 | 3;
   const periods = buildPeriods({ subject: t.subject, levelName: levelName(t.level), topic: t.topic, content: t.content });
+  const hit = await findPackTopic(t.subject, t.level, t.term, weekNo(t.week), t.topic).catch(() => null);
   const match = bestUnit(t.subject, t.level, t.topic);
   const unit = match ? TEXTBOOKS.find((b) => b.key === match.key)!.work.units[match.index] : null;
   const st = me.role === "student" ? await studentOf(me.id) : null;
@@ -52,13 +56,17 @@ export default async function Topic({ params, searchParams }: { params: Promise<
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-5">
           {t.content && <Card><h2 className="text-xl">What the scheme covers</h2><p className="mt-2 whitespace-pre-wrap">{t.content}</p></Card>}
+          {hit && (
+            <Card><PackLesson topic={hit.topic} label={`Full lesson · Week ${hit.topic.week} · ${hit.pack.name}${hit.loose ? " · related lesson for this week" : ""}`} />
+              {hit.loose && <p className="mt-4 rounded-xl bg-gold-soft px-3 py-2 text-sm">This is the lesson our pack gives for this week. The topic above uses a different title in the scheme of work, so see <Link className="font-semibold underline" href={`/portal/study/pack?s=${encodeURIComponent(t.subject)}&l=${t.level}&t=${t.term}&w=1`}>every lesson for this class and term</Link> too.</p>}
+            </Card>)}
           {periodsOn && (
             <Card>
               <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl">This week&rsquo;s lesson</h2></div>
               {sp.error && <p role="alert" className="mt-2 text-sm font-semibold text-bad">{sp.error}</p>}
               <p className="mt-2 text-sm text-muted">One complete lesson for the week: learn the idea, see it worked out and illustrated, then practise it in the classwork and assignment below.</p>
-              {periods.flatMap((p) => p.diagrams).map((d, i) => <DiagramView key={i} d={d} />)}
-              <dl className="mt-2 grid gap-3 text-sm">{periods.flatMap((p) => p.sections).map((x, i) => <div key={i}><dt className="text-xs font-bold uppercase tracking-wider text-muted">{x.h}</dt><dd className="mt-0.5 whitespace-pre-line text-ink-2">{x.body}</dd></div>)}</dl>
+              {!hit && periods.flatMap((p) => p.diagrams).map((d, i) => <DiagramView key={i} d={d} />)}
+              {!hit && <dl className="mt-2 grid gap-3 text-sm">{periods.flatMap((p) => p.sections).map((x, i) => <div key={i}><dt className="text-xs font-bold uppercase tracking-wider text-muted">{x.h}</dt><dd className="mt-0.5 whitespace-pre-line text-ink-2">{x.body}</dd></div>)}</dl>}
               {me.role === "student" && (
                 <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">{([["classwork", "Classwork", "classwork"], ["assignment", "Assignment", "practice"]] as const).map(([w, label, kind]) => { const b = bestOf(day, kind); return (
                   <form key={w} action={startPeriodWork} className="rounded-xl border border-line p-3"><input type="hidden" name="topic" value={id} /><input type="hidden" name="day" value={day} /><input type="hidden" name="work" value={w} />

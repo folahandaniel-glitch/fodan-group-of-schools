@@ -1,6 +1,7 @@
 import { sql } from "./db";
 import { levelName } from "./curriculum";
 import { periodQuestions } from "./logic/qgen";
+import { arrange, pick, packQuestions } from "./packs";
 
 /** Names the scheme of work uses for a subject the school may call something else. */
 export function schemeNames(subject: string): string[] {
@@ -32,6 +33,18 @@ export async function loadStandardQuestions(assessmentId: string): Promise<numbe
   const [{ n }] = await sql`SELECT count(*)::int AS n FROM assessment_questions WHERE assessment_id = ${assessmentId}`;
   if (n > 0) return n;
   const want = a.kind === "ca" ? 20 : 40, maxWeek = a.kind === "ca" ? 7 : 13, tn = termNo((a.term_name as string) ?? "");
+  // The questions written for this class, subject and term in the FODAN content packs come first.
+  const poolQ = await packQuestions(a.subject as string, a.level as number, tn, maxWeek, a.kind === "exam" && (a.level as number) >= 12);
+  if (poolQ.length >= Math.min(want, 12)) {
+    const chosen = pick(poolQ, want, `${a.kind}|${a.class_id}|${tn}`);
+    for (const q of chosen) {
+      const r = arrange(q);
+      const [row] = await sql`INSERT INTO questions (school_id, subject_id, class_id, topic, text, options, correct, explanation, difficulty, marks, source, status)
+        VALUES (${a.school_id}, ${a.subject_id}, ${a.class_id}, ${String(a.subject)}, ${r.text}, ${sql.json(r.options as never)}, ${r.correct}, ${r.explanation}, ${q[0] === "E" ? "easy" : q[0] === "H" ? "hard" : "medium"}, 1, ${`pack:${a.kind}`}, 'APPROVED') RETURNING id`;
+      await sql`INSERT INTO assessment_questions (assessment_id, question_id, marks) VALUES (${assessmentId}, ${row.id}, 1) ON CONFLICT DO NOTHING`;
+    }
+    return chosen.length;
+  }
   const topics = await sql`SELECT id, topic, week FROM curriculum_topics WHERE school_id = ${a.school_id} AND level = ${a.level} AND term = ${tn} AND teaching AND lower(subject) = ANY(${schemeNames(a.subject as string)})`;
   const usable = topics.filter((t) => (parseInt(t.week as string, 10) || 1) <= maxWeek);
   const pool = usable.length ? usable : topics.length ? topics : [{ id: assessmentId, topic: a.subject as string, week: "1" }];

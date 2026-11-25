@@ -195,3 +195,14 @@ main h1 { letter-spacing: -.01em; }
 .fsc-note p { margin: .25rem 0 0; } .fsc-note ol, .fsc-note ul { margin-top: .4rem; }
 .fsc-ans { margin-top: .2rem; font-size: .9rem; } .fsc-ans summary { cursor: pointer; font-weight: 700; color: var(--color-strong); } .fsc-opts { list-style: upper-alpha; }
 .fsc-body svg { max-width: 100%; height: auto; }
+
+/* Lesson text from the FODAN content packs */
+.prose-fodan { line-height: 1.75; font-size: 1rem; } .prose-fodan > * + * { margin-top: .75rem; }
+.prose-fodan h2 { font-size: 1.25rem; font-weight: 800; color: var(--color-strong); margin-top: 1.4rem; }
+.prose-fodan h3 { font-size: 1.05rem; font-weight: 800; color: var(--color-gold-2); margin-top: 1.1rem; }
+.prose-fodan ul { list-style: disc; padding-left: 1.4rem; } .prose-fodan ol { list-style: decimal; padding-left: 1.4rem; } .prose-fodan li + li { margin-top: .25rem; }
+.prose-fodan table { width: 100%; border-collapse: collapse; font-size: .92rem; } .prose-fodan .table-wrap { overflow-x: auto; }
+.prose-fodan td, .prose-fodan th { border: 1px solid var(--color-line); padding: .45rem .6rem; vertical-align: top; } .prose-fodan thead th { background: var(--color-paper-2); }
+.fig { display: block; margin: .9rem auto; text-align: center; } .fig svg, .fig img { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.fig-cap { display: block; margin-top: .35rem; font-size: .85rem; color: var(--color-muted); } .fig-emoji { font-size: 2.6rem; line-height: 1.25; letter-spacing: .15em; }
+.fig-missing { font-family: ui-monospace, monospace; font-size: .85rem; color: var(--color-bad); }
