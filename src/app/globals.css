@@ -206,3 +206,13 @@ main h1 { letter-spacing: -.01em; }
 .fig { display: block; margin: .9rem auto; text-align: center; } .fig svg, .fig img { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 .fig-cap { display: block; margin-top: .35rem; font-size: .85rem; color: var(--color-muted); } .fig-emoji { font-size: 2.6rem; line-height: 1.25; letter-spacing: .15em; }
 .fig-missing { font-family: ui-monospace, monospace; font-size: .85rem; color: var(--color-bad); }
+
+/* Protected study material: no text selection; paper shows a notice unless a print code has just been spent */
+body.no-copy main { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.no-copy main :is(input, textarea, select) { -webkit-user-select: text; user-select: text; }
+.code-veil { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 1rem; background: rgb(10 20 40 / 0.6); }
+.code-box { display: grid; gap: .7rem; width: min(26rem, 100%); padding: 1.25rem; border-radius: 1rem; background: #fff; color: #14213d; box-shadow: 0 20px 50px rgb(0 0 0 / 0.3); }
+@media print {
+  body.no-copy:not(.print-allowed) > * { display: none !important; }
+  body.no-copy:not(.print-allowed)::before { content: attr(data-print-notice); display: block; padding: 2rem; font-size: 14pt; }
+}

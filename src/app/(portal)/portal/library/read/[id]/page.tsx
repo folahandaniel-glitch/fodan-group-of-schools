@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { can, requireMe } from "@/lib/auth";
+import { can, isStaff, requireMe } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { Card, PageHeader } from "@/components/ui";
-import { PrintButton } from "@/components/print-button";
+import { StudyPrint } from "@/components/study-print";
 
 export const dynamic = "force-dynamic";
 type Chapter = { title: string; body: string };
@@ -19,7 +19,7 @@ export default async function Read({ params, searchParams }: { params: Promise<{
   const i = Math.min(Math.max(parseInt(sp.c ?? "1", 10) || 1, 1), chapters.length), ch = chapters[i - 1];
   return (
     <>
-      <PageHeader eyebrow={`${b.category} · ${b.level ?? ""}`} title={b.title as string} sub={`By ${b.author}`} actions={<div className="no-print flex gap-2"><PrintButton label="Print" /><Link href="/portal/library" className="btn btn-ghost btn-sm">← Library</Link></div>} />
+      <PageHeader eyebrow={`${b.category} · ${b.level ?? ""}`} title={b.title as string} sub={`By ${b.author}`} actions={<div className="no-print flex gap-2"><StudyPrint item={`book:${id}`} locked={!isStaff(me)} /><Link href="/portal/library" className="btn btn-ghost btn-sm">← Library</Link></div>} />
       <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav className="no-print card card-pad h-fit text-sm" aria-label="Chapters"><p className="mb-2 font-bold">Chapters</p><ol className="space-y-1">{chapters.map((c, k) => <li key={k}><Link href={`?c=${k + 1}`} className={`block rounded-lg px-2 py-1 ${k + 1 === i ? "bg-strong font-bold text-white" : "hover:bg-paper-2"}`}>{k + 1}. {c.title}</Link></li>)}</ol></nav>
         <Card><h2 className="text-2xl">{ch.title}</h2><div className="mt-3 space-y-4 text-[1.05rem] leading-8">{ch.body.split(/\n\n+/).map((p, k) => <p key={k} className="whitespace-pre-line">{p}</p>)}</div>

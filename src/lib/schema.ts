@@ -1167,4 +1167,17 @@ CREATE TABLE IF NOT EXISTS game_rounds (
 );
 ALTER TABLE game_rounds ADD COLUMN IF NOT EXISTS answers jsonb NOT NULL DEFAULT '[]';
 CREATE INDEX IF NOT EXISTS game_rounds_user_ix ON game_rounds (user_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS study_print_codes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id uuid NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  code_hash text NOT NULL UNIQUE,
+  hint text NOT NULL DEFAULT '',
+  note text NOT NULL DEFAULT '',
+  created_by uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  used_at timestamptz,
+  used_by uuid,
+  used_item text
+);
+CREATE INDEX IF NOT EXISTS study_print_codes_school_ix ON study_print_codes (school_id, created_at DESC);
 `;

@@ -10,6 +10,8 @@ import { Badge, Card, Empty, Field, PageHeader } from "@/components/ui";
 import { ActionForm } from "@/components/action-form";
 import { PrintButton } from "@/components/print-button";
 import { codeOp, decideRegistration, makeCodes } from "./actions";
+import { listPrintCodes } from "@/lib/print-codes";
+import { makePrintCodes } from "../print-code-actions";
 
 export const metadata = { title: "Access codes" };
 export const dynamic = "force-dynamic";
@@ -22,6 +24,8 @@ export default async function AccessCodes({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const kind = ["student", "parent"].includes(str(sp.kind)) ? str(sp.kind) : "", status = str(sp.status), batch = str(sp.batch).trim().slice(0, 40), print = str(sp.print) === "1";
   const lagosToday = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+
+  const printCodes = manage ? ((await listPrintCodes(me.schoolId)) as unknown as Row[]) : [];
 
   const rows: Row[] = await sql`
     SELECT a.id, a.kind, a.code_enc, a.batch, a.status, a.used_at, a.valid_days, u.access_until, to_char(a.valid_from, 'YYYY-MM-DD') AS valid_from, to_char(a.expires_on, 'YYYY-MM-DD') AS expires_on,
@@ -121,6 +125,21 @@ export default async function AccessCodes({ searchParams }: { searchParams: Prom
               </tr>); })}</tbody></table>)}
       </Card>
       <p className="mt-3 text-xs text-muted">Every time codes are shown, printed or issued, it is recorded in the audit log.{rows.length === 500 ? " Showing the newest 500; filter to see others." : ""}</p>
+      {manage && (
+        <Card className="no-print mt-6">
+          <h2 className="text-xl">Print codes for study material</h2>
+          <p className="mt-1 text-sm text-muted">Students and parents need a code from you to print textbooks, library books and lesson packs. Each code works once. Staff do not need one.</p>
+          <ActionForm action={makePrintCodes} submit="Make codes" className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Field label="How many" name="count" type="number" min={1} max={100} defaultValue="1" required />
+            <Field label="Who they are for" name="note" />
+          </ActionForm>
+          {printCodes.length > 0 && (
+            <div className="mt-4 overflow-x-auto"><table className="tbl"><thead><tr><th>S/N</th><th>Ends with</th><th>For</th><th>Made</th><th>Used</th></tr></thead><tbody>
+              {printCodes.map((c, i) => <tr key={c.id}><td>{i + 1}</td><td className="font-mono">{c.hint}</td><td>{c.note || "-"}</td><td>{new Date(c.created_at).toLocaleDateString("en-GB")}</td><td>{c.used_at ? new Date(c.used_at).toLocaleDateString("en-GB") : "Not yet"}</td></tr>)}
+            </tbody></table></div>
+          )}
+        </Card>
+      )}
     </>
   );
 }

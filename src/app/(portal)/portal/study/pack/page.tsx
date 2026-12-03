@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireMe } from "@/lib/auth";
+import { isStaff, requireMe } from "@/lib/auth";
+import { StudyPrint } from "@/components/study-print";
 import { loadPack, packsFor, classCodeOf } from "@/lib/packs";
 import { visibleLevels } from "@/lib/curriculum";
 import { Card, PageHeader } from "@/components/ui";
@@ -26,7 +27,7 @@ export default async function PackPage({ searchParams }: { searchParams: Promise
   const q = (w: number) => `/portal/study/pack?s=${encodeURIComponent(sp.s!)}&l=${level}&t=${term}&w=${w}`;
   return (
     <>
-      <PageHeader eyebrow={`${pack.name} · ${code} · Term ${term}`} title={topic.title} actions={<Link href="/portal/study" className="btn btn-ghost btn-sm">← Study centre</Link>} />
+      <PageHeader eyebrow={`${pack.name} · ${code} · Term ${term}`} title={topic.title} actions={<div className="no-print flex gap-2">{!isStaff(me) && <StudyPrint item={`pack:${sp.s}:${level}:${term}:${week}`} locked />}<Link href="/portal/study" className="btn btn-ghost btn-sm">← Study centre</Link></div>} />
       <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
         <nav className="card card-pad h-fit text-sm" aria-label="Weeks"><div className="mb-2 flex gap-1">{[1, 2, 3].map((n) => <Link key={n} href={`/portal/study/pack?s=${encodeURIComponent(sp.s!)}&l=${level}&t=${n}&w=1`} className={`badge ${n === term ? "badge-info" : ""}`}>Term {n}</Link>)}</div><p className="mb-2 font-bold">Weeks</p>
           <ol className="space-y-1">{plan.topics.map((x) => <li key={x.week}><Link href={q(x.week)} className={`block rounded-lg px-2 py-1 ${x.week === topic.week ? "bg-strong font-bold text-white" : "hover:bg-paper-2"}`}>Week {x.week}: {x.title}</Link></li>)}</ol></nav>
