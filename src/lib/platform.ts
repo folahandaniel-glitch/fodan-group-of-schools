@@ -29,6 +29,7 @@ export const PLATFORM_MODULES: PlatformModule[] = [
   { key: "library", label: "Library", blurb: "Book catalogue, borrowing, returns, overdue books and a free e-library of textbooks and classics. Staff with access can add books.", status: "new", defaultOn: true, prefixes: ["/portal/library"] },
   { key: "rewards", label: "Games & Rewards", blurb: "Educational games (Easy, Medium, Hard), loyalty levels and reward badges for study, classwork and games.", status: "new", defaultOn: true, prefixes: ["/portal/games", "/portal/rewards"] },
   { key: "hostel", label: "Hostel", blurb: "Hostel blocks, rooms and beds, and which student sleeps where.", status: "new", defaultOn: false, prefixes: ["/portal/hostel"] },
+  { key: "chat", label: "Messages", blurb: "Internal chat: departmental groups, PTA, class groups and private chats with voice notes and files (2 MB). Moderated: foul language, flirting and contact sharing are blocked.", status: "new", defaultOn: true, prefixes: ["/portal/chat"] },
 ];
 
 /** Menu items that can never be switched off, so the Developer cannot lock everyone (including themself) out. */
@@ -91,4 +92,5 @@ export const MENU_CATALOGUE: { href: string; label: string }[] = [
   { href: "/portal/sms", label: "SMS" },
   { href: "/portal/fees", label: "School fees" }, { href: "/portal/payroll", label: "Payroll" }, { href: "/portal/payslips", label: "Payslips" }, { href: "/portal/ledger", label: "Ledger" }, { href: "/portal/expenses", label: "Expense register" },
   { href: "/portal/library", label: "Library" }, { href: "/portal/games", label: "Games" }, { href: "/portal/rewards", label: "Rewards" }, { href: "/portal/hostel", label: "Hostel" },
+  { href: "/portal/chat", label: "Messages" }, { href: "/portal/chat/admin", label: "Messages control centre" },
 ];

@@ -7,6 +7,7 @@ import { audit, clean } from "@/lib/security";
 import { canCreate, canManage, canView, loadModules } from "@/lib/modules";
 import { rateLimit } from "@/lib/security";
 import { expenseAccountFor, post } from "@/lib/ledger";
+import { check as chatCheck } from "@/lib/chat";
 
 type State = { error?: string; ok?: string };
 const uuid = (v: unknown) => { const s = clean(v, 40); return /^[0-9a-f-]{36}$/i.test(s) ? s : null; };
@@ -22,6 +23,11 @@ export async function createRecord(_p: State, fd: FormData): Promise<State> {
   if (!(await rateLimit(`rec:${me.id}`, 30, 3600))) return { error: "Too many submissions. Please try again later." };
   const title = clean(fd.get("title"), 200), body = clean(fd.get("body"), 6000);
   if (!title) return { error: "Enter a title." };
+  if (m.key === "forum") {
+    // The forum follows the same content rules as Messages: no foul language, flirting or contact sharing.
+    const r = await chatCheck(me, `${title}\n${body}`, "forum", null);
+    if (!r.ok) return { error: r.reason };
+  }
   const data: Record<string, string> = {};
   for (const f of m.fields) {
     const v = clean(fd.get(`f_${f.name}`), 300);
@@ -100,6 +106,7 @@ export async function replyRecord(_p: State, fd: FormData): Promise<State> {
   if (["locked", "closed", "hidden"].includes(r.status) && !mgr) return { error: "This thread is closed." };
   const body = clean(fd.get("body"), 4000);
   if (!body) return { error: "Write a reply." };
+  if (m.key === "forum") { const ok = await chatCheck(me, body, "forum", null); if (!ok.ok) return { error: ok.reason }; }
   if (!(await rateLimit(`reply:${me.id}`, 40, 3600))) return { error: "Too many replies. Please slow down." };
   await sql`INSERT INTO record_replies (record_id, user_id, body) VALUES (${r.id}, ${me.id}, ${body})`;
   await sql`UPDATE records SET updated_at = now() WHERE id = ${r.id}`;

@@ -1180,4 +1180,123 @@ CREATE TABLE IF NOT EXISTS study_print_codes (
   used_item text
 );
 CREATE INDEX IF NOT EXISTS study_print_codes_school_ix ON study_print_codes (school_id, created_at DESC);
+-- Messages module (internal chat). New tables only; nothing above is altered.
+CREATE TABLE IF NOT EXISTS chat_conversations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id uuid NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('group','direct')),
+  key text,
+  name text NOT NULL DEFAULT '',
+  description text NOT NULL DEFAULT '',
+  icon_file uuid,
+  rule jsonb NOT NULL DEFAULT '{"kind":"manual"}',
+  admins_only_post boolean NOT NULL DEFAULT false,
+  archived boolean NOT NULL DEFAULT false,
+  dm_key text,
+  created_by uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_message_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS chat_conv_key_uq ON chat_conversations (school_id, key) WHERE key IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS chat_conv_dm_uq ON chat_conversations (school_id, dm_key) WHERE dm_key IS NOT NULL;
+CREATE TABLE IF NOT EXISTS chat_members (
+  conversation_id uuid NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role text NOT NULL DEFAULT 'member' CHECK (role IN ('member','admin')),
+  source text NOT NULL DEFAULT 'manual' CHECK (source IN ('auto','manual')),
+  removed boolean NOT NULL DEFAULT false,
+  muted boolean NOT NULL DEFAULT false,
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  last_read_at timestamptz NOT NULL DEFAULT 'epoch',
+  last_delivered_at timestamptz NOT NULL DEFAULT 'epoch',
+  PRIMARY KEY (conversation_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS chat_members_user_ix ON chat_members (user_id) WHERE NOT removed;
+CREATE TABLE IF NOT EXISTS chat_files (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id uuid NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  mime text NOT NULL,
+  kind text NOT NULL,
+  size int NOT NULL CHECK (size > 0 AND size <= 2097152),
+  original_size int NOT NULL,
+  method text NOT NULL DEFAULT '',
+  sha256 text NOT NULL,
+  data bytea NOT NULL,
+  duration_sec int,
+  uploaded_by uuid,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id uuid NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+  sender_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  body text NOT NULL DEFAULT '',
+  kind text NOT NULL DEFAULT 'text' CHECK (kind IN ('text','file','voice','system')),
+  file_id uuid REFERENCES chat_files(id) ON DELETE SET NULL,
+  reply_to uuid REFERENCES chat_messages(id) ON DELETE SET NULL,
+  forwarded boolean NOT NULL DEFAULT false,
+  mentions uuid[] NOT NULL DEFAULT '{}',
+  edited_at timestamptz,
+  deleted_at timestamptz,
+  deleted_by uuid,
+  pinned_at timestamptz,
+  pinned_by uuid,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS chat_messages_conv_ix ON chat_messages (conversation_id, created_at);
+CREATE TABLE IF NOT EXISTS chat_reactions (
+  message_id uuid NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  emoji text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (message_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS chat_presence (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  last_seen timestamptz NOT NULL DEFAULT now(),
+  typing_in uuid,
+  typing_until timestamptz
+);
+CREATE TABLE IF NOT EXISTS chat_moderators (
+  school_id uuid NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  assigned_by uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (school_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS chat_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id uuid NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  message_id uuid REFERENCES chat_messages(id) ON DELETE SET NULL,
+  conversation_id uuid REFERENCES chat_conversations(id) ON DELETE SET NULL,
+  reporter_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  reason text NOT NULL,
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','actioned','dismissed')),
+  snapshot text NOT NULL DEFAULT '',
+  handled_by uuid,
+  handled_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS chat_flags (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id uuid NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  conversation_id uuid,
+  where_text text NOT NULL DEFAULT 'chat',
+  category text NOT NULL,
+  matched text NOT NULL DEFAULT '',
+  excerpt text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_flags_school_ix ON chat_flags (school_id, created_at DESC);
+CREATE TABLE IF NOT EXISTS chat_restrictions (
+  school_id uuid NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  until timestamptz,
+  reason text NOT NULL DEFAULT '',
+  by_user uuid,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (school_id, user_id)
+);
 `;

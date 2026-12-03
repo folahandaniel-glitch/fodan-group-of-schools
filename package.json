@@ -18,11 +18,13 @@
     "katex": "^0.16.22",
     "mammoth": "^1.13.0",
     "next": "16.4.6",
+    "pdf-lib": "^1.17.1",
     "postgres": "^3.4.9",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "read-excel-file": "^9.3.12",
+    "sharp": "^0.35.6",
     "unpdf": "^1.8.1"
   },
   "devDependencies": {
@@ -33,7 +35,6 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "sharp": "^0.35.5",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^3.2.4"

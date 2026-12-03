@@ -5,7 +5,7 @@ import { defaultsFor, permits } from "@/lib/logic/permissions";
 
 describe("Developer switchboard", () => {
   it("lists the fifteen modules, with unbuilt or keyless ones off by default", () => {
-    expect(PLATFORM_MODULES.map((m) => m.key)).toEqual(["registration", "attendance", "crm", "hrm", "academics", "notifications", "lms", "cbt", "knowledge", "exams", "sms", "finance", "library", "rewards", "hostel"]);
+    expect(PLATFORM_MODULES.map((m) => m.key)).toEqual(["registration", "attendance", "crm", "hrm", "academics", "notifications", "lms", "cbt", "knowledge", "exams", "sms", "finance", "library", "rewards", "hostel", "chat"]);
     expect(DEFAULT_PLATFORM.modules.sms).toBe(false);
     expect(DEFAULT_PLATFORM.modules.library).toBe(true);
     expect(DEFAULT_PLATFORM.modules.hostel).toBe(false);

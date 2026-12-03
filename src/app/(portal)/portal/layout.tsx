@@ -16,6 +16,7 @@ import { headers } from "next/headers";
 import { getPlatform } from "@/lib/platform-server";
 import { pathOn } from "@/lib/platform";
 import { resolveTheme } from "@/lib/theme-server";
+import { isChatAdmin, unreadTotal } from "@/lib/chat";
 
 export const dynamic = "force-dynamic";
 
@@ -85,6 +86,10 @@ export default async function PortalLayout({ children }: { children: React.React
   add(can(me, "comments:view"), "/portal/comments", "Website messages", "Communicate");
   const cbtUrl = (await getSetting<Record<string, string>>("social"))?.cbt;
   add(!!cbtUrl, cbtUrl ?? "", "Fodan CBT Academy", "Learn");
+  // Messages sits with the Discussion forum and Knowledge base in Community.
+  const chatUnread = await unreadTotal(me).catch(() => 0);
+  add(true, "/portal/chat", chatUnread ? `Messages (${chatUnread > 99 ? "99+" : chatUnread})` : "Messages", "Community");
+  add(await isChatAdmin(me).catch(() => false), "/portal/chat/admin", "Messages control centre", "Community");
   for (const m of mods) add(canView(me, m), `/portal/m/${m.key}`, m.label, m.key === "forum" || m.key === "kb" ? "Community" : "Workspace");
   add(can(me, "audit:view"), "/portal/audit", "Audit & security", "Administration");
   add(can(me, "settings:view") || can(me, "*"), "/portal/backend", "BackEnd console", "Administration");
@@ -129,7 +134,7 @@ export default async function PortalLayout({ children }: { children: React.React
     add(true, "/portal/children", "Add a child", "Overview");
     add(true, "/account", "Account & password", "Account");
     const G: Record<string, string> = { "/portal": "Overview", "/portal/details": "Overview", "/portal/children": "Overview", "/portal/study": "Learn", "/portal/knowledge": "Learn", "/portal/holiday": "Learn", "/portal/bible": "Learn", "/portal/hymns": "Learn",
-      "/portal/results": "Family", "/portal/exams": "Family", "/portal/timetable": "Family", "/portal/attendance": "Family", "/portal/calendar": "Family", "/portal/announcements": "Family", "/portal/certificates": "Family", "/portal/m/forum": "Family", "/portal/m/tickets": "Family" };
+      "/portal/results": "Family", "/portal/exams": "Family", "/portal/timetable": "Family", "/portal/attendance": "Family", "/portal/calendar": "Family", "/portal/announcements": "Family", "/portal/certificates": "Family", "/portal/m/forum": "Family", "/portal/chat": "Family", "/portal/m/tickets": "Family" };
     for (const i of items) i.group = /^https?:/.test(i.href) ? "Learn" : (G[i.href] ?? i.group);
     const order = ["Overview", "Learn", "Family", "Account", "Community", "Workspace"];
     items.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
