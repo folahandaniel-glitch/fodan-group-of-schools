@@ -55,3 +55,10 @@ describe("chat content rules", () => {
     expect(findLink("score is 12.5 out of 20")).toBeNull();
   });
 });
+
+describe("phone numbers after words ending in n", () => {
+  it("are caught, while naira amounts still pass", () => {
+    for (const t of ["call me on 08031234567", "reach me then 08031234567", "text me again 0803 123 4567"]) expect(findPhone(t), t).not.toBeNull();
+    for (const t of ["The fee is N5,000 this term", "Pay N 150000 by Friday", "Bring ₦2,500 for the trip"]) expect(findPhone(t), t).toBeNull();
+  });
+});

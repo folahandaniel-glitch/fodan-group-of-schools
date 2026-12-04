@@ -78,7 +78,8 @@ export function findPhone(text: string): string | null {
   const t = text.toLowerCase()
     .replace(/\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b|\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b/g, " ")
     .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ")
-    .replace(/(?:₦|ngn|n|\$|£)\s?\d[\d,]*(?:\.\d+)?/g, " ")
+    // The naira "N" only counts on its own ("N5,000"), never as the last letter of a word ("call me on 080...").
+    .replace(/(?:₦|(?<![a-z])ngn|(?<![a-z])n|\$|£)\s?\d[\d,]*(?:\.\d+)?/g, " ")
     .replace(/\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b/g, " ");
   const nigerian = t.match(/(?:\+?\s?234[\s\-.]*|\b0)[789][01](?:[\s\-.]*\d){8}\b/);
   if (nigerian) return nigerian[0].trim();
